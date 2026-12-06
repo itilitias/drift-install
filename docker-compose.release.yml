@@ -1,0 +1,6 @@
+# Brukes av ferdigbygd installasjon (get.sh): panelet hentes som ferdig image i stedet for å bygges på serveren.
+# Legges ALLTID sist blant filene, og bare når mappen mangler panel/Dockerfile (se install.sh).
+services:
+  panel:
+    image: ghcr.io/itilitias/drift-panel:${DRIFT_VERSION:?DRIFT_VERSION mangler i .env}
+    build: !reset null

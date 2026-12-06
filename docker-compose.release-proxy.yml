@@ -1,0 +1,6 @@
+# Som docker-compose.release.yml, men for den herdede Docker-proxyen (samme image som panelet, annen startkommando).
+# Brukes bare sammen med docker-compose.hardened.yml.
+services:
+  dockerproxy:
+    image: ghcr.io/itilitias/drift-panel:${DRIFT_VERSION:?DRIFT_VERSION mangler i .env}
+    build: !reset null

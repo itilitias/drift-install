@@ -1,0 +1,107 @@
+# ITILITI Drift: kontrollpanel for egne Odoo Community-instanser (main og staging), for Coolify (Build Pack: Docker Compose)
+#
+# Miljøvariabler (Coolify → Environment Variables), se README for alle:
+#   SETUP_CODE       engangskode for oppsettveiviseren (install.sh lager den); der oppretter du første admin-bruker.
+#   PANEL_PASSWORD   (valgfritt, eldre oppsett) delt passord. Uten verken SETUP_CODE eller PANEL_PASSWORD kommer ingen inn.
+#   SERVICE_PASSWORD_POSTGRES og SERVICE_PASSWORD_64_SECRET lages automatisk av Coolify
+#   Valgfrie: PANEL_URL, PREVIEW_URL_TEMPLATE, EGRESS_MODE (enforce|warn|off), REPORT_COMPANY, GITHUB_TOKEN,
+#             SMTP_HOST, SMTP_PORT, SMTP_SECURITY, SMTP_USER, SMTP_PASSWORD, NOTIFY_EMAIL_FROM, NOTIFY_EMAIL_TO
+#
+# Data på VM-en: /data/odoo-upgrade
+#   inbox/      legg store backuper her (scp), de dukker opp i panelet
+#   instances/  backuper og opplastede moduler per instans
+
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: odoo
+      POSTGRES_PASSWORD: ${SERVICE_PASSWORD_POSTGRES}
+      POSTGRES_DB: postgres
+    command:
+      - postgres
+      - -c
+      - shared_buffers=1GB
+      - -c
+      - work_mem=64MB
+      - -c
+      - maintenance_work_mem=512MB
+      - -c
+      - max_wal_size=4GB
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U odoo -d postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  panel:
+    build:
+      context: .
+      dockerfile: panel/Dockerfile
+    restart: unless-stopped
+    # Panelet har Docker-socketen, så alt det ikke trenger skrus av: ingen nye rettigheter via suid-filer, og bare de
+    # Linux-rettighetene filarbeid i /data krever. Selve containerne panelet lager kontrolleres i app/dockerguard.py.
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - SETUID
+      - SETGID
+      - KILL
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      # Instanser (egne Odoo-containere som panelet starter selv)
+      INSTANCE_URL_TEMPLATE: ${INSTANCE_URL_TEMPLATE:-}   # tom = http://192.168.1.10:{port}
+      INSTANCE_PORTS: ${INSTANCE_PORTS:-8200-8299}
+      EGRESS_MODE: ${EGRESS_MODE:-enforce}   # utgående nett for kundens moduler i instansene: enforce | warn | off
+      INSTANCE_PIDS_LIMIT: ${INSTANCE_PIDS_LIMIT:-2048}   # maks prosesser/tråder per instans (0 = ingen grense)
+      INSTANCE_CPUS: ${INSTANCE_CPUS:-}                   # valgfri CPU-grense per instans, f.eks. 2
+      INSTANCE_MEMORY: ${INSTANCE_MEMORY:-2g}
+      INSTANCE_VERSIONS: ${INSTANCE_VERSIONS:-17,18,19,20}
+      # Domene per instans via Coolifys proxy, f.eks. {name}-lab.example.com (tom = bare port)
+      INSTANCE_DOMAIN_TEMPLATE: ${INSTANCE_DOMAIN_TEMPLATE:-}
+      INSTANCE_DOMAIN_HTTPS: ${INSTANCE_DOMAIN_HTTPS:-cloudflare}
+      DB_HOST: db
+      DB_USER: odoo
+      DB_PASSWORD: ${SERVICE_PASSWORD_POSTGRES}
+      PANEL_DB: upgrade_panel
+      PANEL_PASSWORD: ${PANEL_PASSWORD:-}
+      SETUP_CODE: ${SETUP_CODE:-}
+      ALLOW_ENV_PASSWORD: ${ALLOW_ENV_PASSWORD:-}
+      FORWARDED_ALLOW_IPS: ${FORWARDED_ALLOW_IPS:-127.0.0.1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16}
+      SECRET_KEY: ${SERVICE_PASSWORD_64_SECRET}
+      DATA_DIR: /data
+      PANEL_URL: ${PANEL_URL:-}
+      BIND_ADDR: ${BIND_ADDR:-127.0.0.1}
+      PREVIEW_URL_TEMPLATE: ${PREVIEW_URL_TEMPLATE:-}
+      REPORT_COMPANY: ${REPORT_COMPANY:-ITILITI AS}
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-}
+      SMTP_SECURITY: ${SMTP_SECURITY:-}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      NOTIFY_EMAIL_FROM: ${NOTIFY_EMAIL_FROM:-}
+      NOTIFY_EMAIL_TO: ${NOTIFY_EMAIL_TO:-}
+    volumes:
+      - /data/odoo-upgrade:/data
+      # Panelet starter og styrer instans-containerne (Instanser i menyen)
+      - /var/run/docker.sock:/var/run/docker.sock
+    ports:
+      # Bare på maskinen selv som standard (Docker omgår brannmuren). For lokalnettet: BIND_ADDR=0.0.0.0 eller maskinens IP.
+      # Direkte tilgang i lokalnettet (ingen 100 MB-grense): http://192.168.1.10:8090
+      - "${BIND_ADDR:-127.0.0.1}:8090:8000"
+    expose:
+      - "8000"
+
+volumes:
+  pgdata:

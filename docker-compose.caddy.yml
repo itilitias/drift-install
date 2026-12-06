@@ -1,0 +1,44 @@
+# Tillegg: Caddy for domener og automatisk HTTPS (Let's Encrypt). install.sh tar det alltid med. Domenet legger du inn i
+# oppsettveiviseren (eller med --domain); før det er panelet bare nåbart gjennom SSH-tunnel på 127.0.0.1:8090.
+# Panelet skriver selv Caddy-oppsettet (domene for panelet og for instanser) og ber Caddy lese det på nytt.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.hardened.yml -f docker-compose.caddy.yml up -d --build
+#
+# Krever at domenet peker på serverens IP-adresse (DNS A-record) og at port 80 og 443 er åpne. Ikke live-testet ennå.
+services:
+  panel:
+    environment:
+      PROXY_MODE: caddy
+      CADDY_CONFIG_DIR: /caddy
+      CADDY_CONTAINER: caddy
+      PANEL_UPSTREAM: panel:8000
+      PANEL_DOMAIN: ${PANEL_DOMAIN:-}
+      ACME_EMAIL: ${ACME_EMAIL:-}
+      PANEL_URL: ${PANEL_URL:-}
+      REQUIRE_HTTPS: ${REQUIRE_HTTPS:-}
+      INSTANCE_DOMAIN_HTTPS: letsencrypt
+    volumes:
+      - caddy-config:/caddy
+
+  caddy:
+    image: caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    # Første oppstart: en tom konfigurasjon som bare svarer 404. Panelet erstatter den og fornyer den ved hver endring.
+    entrypoint:
+      - sh
+      - -c
+      - |
+        grep -q "Generert av panelet" /etc/caddy/Caddyfile 2>/dev/null || printf ':80 {\n    respond "404 page not found" 404\n}\n' > /etc/caddy/Caddyfile
+        exec caddy run --config /etc/caddy/Caddyfile --adapter caddyfile
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - caddy-config:/etc/caddy
+      - caddy-data:/data
+
+volumes:
+  caddy-config:
+  caddy-data:
