@@ -1,0 +1,96 @@
+ITILITI Drift — Proprietary licence / Proprietær lisens
+Copyright (c) 2026 ITILITI AS. All rights reserved. / Alle rettigheter forbeholdt.
+
+NOTE / MERK: This text is a working draft and has not been reviewed by a lawyer.
+Denne teksten er et arbeidsutkast og er ikke gjennomgått av jurist.
+
+======================================================================
+ENGLISH
+======================================================================
+
+1. Software. "Drift" means the control panel software, its container image,
+   installer scripts and documentation published by ITILITI AS ("ITILITI").
+
+2. Grant. ITILITI grants you a non-exclusive, non-transferable, revocable
+   right to install and run Drift on servers that you own or control, for
+   your own business operations, (a) within the free limits stated in the
+   product, or (b) under a valid licence key issued by ITILITI.
+
+3. You may not, without ITILITI's written consent:
+   a. copy, publish or redistribute Drift, or any part of it, or derived works;
+   b. sell, rent, lease or offer Drift, or hosting made with it, as a service
+      to third parties;
+   c. remove, bypass or alter licence checks, limits or notices;
+   d. reverse engineer or decompile Drift, except to the extent mandatory
+      law permits despite this restriction.
+
+4. Publicly available is not open source. That the container image or
+   installer can be downloaded without an account does not grant any right
+   beyond section 2.
+
+5. Your data. Drift runs on your server. ITILITI does not access your servers,
+   databases or backups, and does not receive them through Drift.
+
+6. Third-party components (for example Odoo Community, PostgreSQL, Caddy,
+   rclone and Python libraries) are licensed under their own terms. See
+   THIRD_PARTY_NOTICES.md. Nothing here restricts your rights under those terms.
+
+7. No warranty. Drift is provided "as is", without warranty of any kind. You
+   are responsible for your own backups and for testing restores.
+
+8. Liability. To the extent the law allows, ITILITI is not liable for indirect
+   or consequential loss, lost data or lost profit, and ITILITI's total
+   liability is limited to the amount you have paid for the licence in the
+   12 months before the claim (zero for free use). This does not limit
+   liability for intent or gross negligence.
+
+9. Termination. The licence ends automatically if you breach it. You must then
+   stop using Drift. Sections 3-8 and 10 survive termination.
+
+10. Law. Norwegian law applies. Disputes are brought before the Norwegian courts.
+
+======================================================================
+NORSK
+======================================================================
+
+1. Programvaren. «Drift» betyr kontrollpanelet, tilhørende containerimage,
+   installasjonsskript og dokumentasjon som er utgitt av ITILITI AS («ITILITI»).
+
+2. Bruksrett. ITILITI gir deg en ikke-eksklusiv, ikke-overdragbar og
+   tilbakekallelig rett til å installere og kjøre Drift på servere du eier eller
+   disponerer, til egen virksomhet, (a) innenfor de gratisgrensene som er angitt
+   i produktet, eller (b) med en gyldig lisensnøkkel utstedt av ITILITI.
+
+3. Uten skriftlig samtykke fra ITILITI kan du ikke:
+   a. kopiere, publisere eller videredistribuere Drift eller deler av det,
+      eller avledede verk;
+   b. selge, leie ut eller tilby Drift, eller drift laget med det, som tjeneste
+      til tredjeparter;
+   c. fjerne, omgå eller endre lisenskontroller, begrensninger eller merknader;
+   d. dekompilere eller foreta omvendt utvikling av Drift, med mindre
+      preseptorisk lov gir rett til det.
+
+4. Offentlig tilgjengelig er ikke åpen kildekode. At imaget eller installasjons-
+   skriptet kan lastes ned uten konto, gir ingen rettigheter ut over punkt 2.
+
+5. Dine data. Drift kjører på din server. ITILITI har ikke tilgang til
+   serverne, databasene eller sikkerhetskopiene dine, og mottar dem ikke
+   gjennom Drift.
+
+6. Tredjepartskomponenter (for eksempel Odoo Community, PostgreSQL, Caddy,
+   rclone og Python-biblioteker) har egne lisensvilkår. Se THIRD_PARTY_NOTICES.md.
+   Ingenting her begrenser rettighetene dine etter disse vilkårene.
+
+7. Ingen garanti. Drift leveres «som det er», uten garanti av noe slag. Du er
+   selv ansvarlig for sikkerhetskopier og for å teste gjenoppretting.
+
+8. Ansvar. I den grad loven tillater det, er ITILITI ikke ansvarlig for indirekte
+   tap eller følgetap, tapte data eller tapt fortjeneste, og ITILITIs samlede
+   ansvar er begrenset til det du har betalt for lisensen de siste 12 månedene
+   før kravet (null ved gratis bruk). Dette begrenser ikke ansvar ved forsett
+   eller grov uaktsomhet.
+
+9. Opphør. Lisensen faller automatisk bort ved brudd. Du må da slutte å bruke
+   Drift. Punkt 3-8 og 10 gjelder også etter opphør.
+
+10. Lovvalg. Norsk rett gjelder. Tvister avgjøres av norske domstoler.
