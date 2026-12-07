@@ -25,6 +25,7 @@ services:
     restart: unless-stopped
     security_opt:
       - no-new-privileges:true
+    pids_limit: 1024
     # Første oppstart: en tom konfigurasjon som bare svarer 404. Panelet erstatter den og fornyer den ved hver endring.
     entrypoint:
       - sh

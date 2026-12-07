@@ -29,6 +29,10 @@ services:
       - maintenance_work_mem=512MB
       - -c
       - max_wal_size=4GB
+    # Ingen nye rettigheter via suid-filer; grense på antall prosesser (Postgres lager én per tilkobling).
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 4096
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -55,6 +59,7 @@ services:
       - SETUID
       - SETGID
       - KILL
+    pids_limit: 2048
     depends_on:
       db:
         condition: service_healthy
