@@ -83,6 +83,7 @@ services:
       SETUP_CODE: ${SETUP_CODE:-}
       ALLOW_ENV_PASSWORD: ${ALLOW_ENV_PASSWORD:-}
       FORWARDED_ALLOW_IPS: ${FORWARDED_ALLOW_IPS:-127.0.0.1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16}
+      CSP_MODE: ${CSP_MODE:-report-only}   # report-only (loggfører brudd) eller enforce (blokkerer brudd)
       SECRET_KEY: ${SERVICE_PASSWORD_64_SECRET}
       DATA_DIR: /data
       PANEL_URL: ${PANEL_URL:-}
