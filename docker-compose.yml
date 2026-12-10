@@ -98,6 +98,7 @@ services:
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       NOTIFY_EMAIL_FROM: ${NOTIFY_EMAIL_FROM:-}
       NOTIFY_EMAIL_TO: ${NOTIFY_EMAIL_TO:-}
+      GIT_SSH_PORT: ${GIT_SSH_PORT:-2222}   # portnummeret panelet viser i git-adressene (se gitssh under)
     volumes:
       - /data/odoo-upgrade:/data
       # Panelet starter og styrer instans-containerne (Instanser i menyen)
@@ -109,5 +110,39 @@ services:
     expose:
       - "8000"
 
+  # Git-push til staging over SSH. AV som standard: slås på med COMPOSE_PROFILES=gitssh i .env (se INSTALL.md).
+  # Egen container (samme image som panelet) UTEN Docker-socketen og uten tilgang til databasen. Den ser bare repomappen
+  # (les/skriv) og nøkkelfilen panelet lager (bare lese). Hver SSH-nøkkel er låst til git push/pull mot en staging.
+  gitssh:
+    profiles: ["gitssh"]
+    build:
+      context: .
+      dockerfile: panel/Dockerfile
+    restart: unless-stopped
+    command: ["sh", "/srv/gitssh/entrypoint.sh"]
+    environment:
+      # Bildet setter TMPDIR=/data/tmp for panelet; sidecaren har ikke den mappen.
+      TMPDIR: /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - SETUID
+      - SETGID
+      - SYS_CHROOT
+      - KILL
+      - NET_BIND_SERVICE
+    pids_limit: 256
+    mem_limit: 256m
+    volumes:
+      - /data/odoo-upgrade/.gitpush/repos:/data/git
+      - /data/odoo-upgrade/.gitpush/ssh:/gitssh:ro
+      - gitssh-hostkeys:/etc/ssh/hostkeys
+    ports:
+      # Standard 2222 (22 er maskinens egen SSH). Begrens med GIT_SSH_BIND (en bestemt IP) og brannmuren.
+      - "${GIT_SSH_BIND:-0.0.0.0}:${GIT_SSH_PORT:-2222}:22"
+
 volumes:
   pgdata:
+  gitssh-hostkeys:

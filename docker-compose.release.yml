@@ -4,3 +4,6 @@ services:
   panel:
     image: ghcr.io/itilitias/drift-panel:${DRIFT_VERSION:?DRIFT_VERSION mangler i .env}
     build: !reset null
+  gitssh:
+    image: ghcr.io/itilitias/drift-panel:${DRIFT_VERSION:?DRIFT_VERSION mangler i .env}
+    build: !reset null
