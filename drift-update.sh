@@ -68,6 +68,26 @@ setenvv() { # setenvv NAVN VERDI  (verdien er alltid validert først)
   if grep -q "^$1=" .env 2>/dev/null; then sed -i "s|^$1=.*|$1=$2|" .env; else printf '%s=%s\n' "$1" "$2" >> .env; fi
 }
 
+# Etter en vellykket oppdatering: behold den nye og den forrige versjonen (til tilbakerulling) og alt nyere,
+# fjern eldre panelbilder. Bare bilder med versjonsnummer i vårt eget repo røres, aldri «latest» eller andre bilder.
+# Feil her stopper aldri oppdateringen, og ved feil/tilbakerulling kjøres dette ikke.
+cleanup_images() {
+  IMG="${DRIFT_IMAGE:-ghcr.io/itilitias/drift-panel}"
+  TAGS="$(docker image ls --format '{{.Tag}}' "$IMG" 2>/dev/null | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -uV)" || return 0
+  printf '%s\n' "$TAGS" | grep -qx "$1" || return 0   # den nye versjonen finnes ikke her: rør ingenting
+  prev=""; n=0
+  # shellcheck disable=SC2086
+  for t in $TAGS; do
+    [ "$t" = "$1" ] && break
+    if [ -n "$prev" ]; then
+      if docker rmi "$IMG:$prev" >/dev/null 2>&1; then n=$((n + 1)); else log "Kunne ikke fjerne gammelt bilde $prev (fortsetter)."; fi
+    fi
+    prev="$t"
+  done
+  [ "$n" -gt 0 ] && log "Ryddet bort $n gamle panelbilder (beholdt $1${prev:+ og $prev})."
+  return 0
+}
+
 restore() {
   [ -n "${BK:-}" ] && [ -d "$BK" ] || return 1
   for f in $FILES .env; do [ -f "$BK/$f" ] && cp "$BK/$f" "$DIR/$f"; done
@@ -144,6 +164,7 @@ run() {
   docker compose up -d >/dev/null || fail "Kunne ikke starte tjenestene."
   log "Venter på at panelet blir friskt"
   healthy || fail "Panelet ble ikke friskt innen $((WAIT / 60)) minutter."
+  cleanup_images "$VER"
   log "FERDIG: panelet kjører nå $VER"
   echo ok > "$UPD/state"
 }
