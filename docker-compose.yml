@@ -135,6 +135,13 @@ services:
       - NET_BIND_SERVICE
     pids_limit: 256
     mem_limit: 256m
+    # Bildets egen sjekk spør panelets webserver (port 8000), som ikke finnes her. Denne sjekker at sshd svarer.
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket,sys; s=socket.create_connection(('127.0.0.1',22),3); sys.exit(0 if s.recv(4)==b'SSH-' else 1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
     volumes:
       - /data/odoo-upgrade/.gitpush/repos:/data/git
       - /data/odoo-upgrade/.gitpush/ssh:/gitssh:ro
