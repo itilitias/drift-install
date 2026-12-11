@@ -6,7 +6,7 @@
 # Tilbake til vanlig drift:
 #   docker compose up -d --remove-orphans
 #
-# Begrensninger i denne modusen: «Oppdater»-knappen i panelet virker ikke (den trenger socketen); oppdater med
+# Begrensninger i denne modusen: «Oppdater»-knappen bruker ikke Docker, men tjenesten drift-update.sh på serveren (se INSTALL.md); ellers oppdater med
 #   docker compose -f docker-compose.yml -f docker-compose.hardened.yml up -d --build
 # Proxyen styrer bare containere og volumer som tilhører denne installasjonen (SEC-022/024); alt annet på verten (Coolify,
 # andre apper) er usynlig for panelet. Eldre instanser, laget før dette, kjennes igjen på at de står på samme nettverk som proxyen.

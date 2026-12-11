@@ -14,7 +14,7 @@ set -eu
 
 BASE="${DRIFT_BASE_URL:-https://raw.githubusercontent.com/itilitias/drift-install/main}"
 DIR="${DRIFT_DIR:-/opt/drift}"
-FILES="install.sh docker-compose.yml docker-compose.hardened.yml docker-compose.caddy.yml docker-compose.release.yml docker-compose.release-proxy.yml VERSION"
+FILES="install.sh docker-compose.yml docker-compose.hardened.yml docker-compose.caddy.yml docker-compose.release.yml docker-compose.release-proxy.yml drift-update.sh VERSION"
 
 die() { printf 'FEIL: %s\n' "$*" >&2; exit 1; }
 have() { command -v "$1" >/dev/null 2>&1; }
@@ -40,6 +40,6 @@ mkdir -p "$DIR"
 for f in $FILES; do
   cp "$TMP/$f" "$DIR/$f.new" && mv "$DIR/$f.new" "$DIR/$f"
 done
-chmod 755 "$DIR/install.sh"
+chmod 755 "$DIR/install.sh" "$DIR/drift-update.sh"
 cd "$DIR"
 exec sh ./install.sh "$@"

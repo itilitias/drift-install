@@ -174,6 +174,15 @@ until curl -fsS http://127.0.0.1:8090/healthz >/dev/null 2>&1; do
   sleep 2
 done
 
+# Oppdatering fra panelet (herdet modus, ferdig image): slå på tjenesten som utfører oppdateringen på serveren
+if [ "$RELEASE" = 1 ] && [ "$DIRECT" != 1 ] && [ -f drift-update.sh ] && have systemctl; then
+  if sh ./drift-update.sh --install >/dev/null 2>&1; then
+    say "Oppdatering fra panelet er slått på (System → Oppdatering)."
+  else
+    warn "Kunne ikke slå på oppdatering fra panelet. Prøv senere:  sudo sh $(pwd)/drift-update.sh --install"
+  fi
+fi
+
 say ""
 say "Ferdig. Panelet kjører. Nå setter du opp resten i veiviseren."
 if [ -n "$DOMAIN" ]; then
