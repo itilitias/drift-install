@@ -121,7 +121,13 @@ run() {
     # shellcheck disable=SC2086
     curl -fsSL $PROTO --retry 3 -o "$T/$f" "$BASE/$f" || fail "Kunne ikke hente $f."
   done
-  ( cd "$T" && sha256sum -c SHA256SUMS >/dev/null 2>&1 ) || fail "Sjekksummene stemmer ikke. Ingenting er endret."
+  # SHA256SUMS i bundlen dekker også filer vi ikke henter her (install.sh). Vi krever en linje for hver fil
+  # vi bruker, og sjekker akkurat dem. Mangler en linje, avbrytes det.
+  : > "$T/SUMS.use"
+  for f in $FILES; do
+    grep -E "^[0-9a-f]{64}  $f\$" "$T/SHA256SUMS" >> "$T/SUMS.use" || fail "Sjekksummen for $f mangler. Ingenting er endret."
+  done
+  ( cd "$T" && sha256sum -c SUMS.use >/dev/null 2>&1 ) || fail "Sjekksummene stemmer ikke. Ingenting er endret."
   NEW="$(tr -d ' \r\n' < "$T/VERSION")"
   [ "$NEW" = "$VER" ] || fail "Den publiserte versjonen er $NEW, ikke $VER. Prøv igjen om litt."
   BK="$DIR/.backup/$(date +%Y%m%d-%H%M%S)"
