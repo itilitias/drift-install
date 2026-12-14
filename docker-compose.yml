@@ -89,6 +89,8 @@ services:
       DATA_DIR: /data
       PANEL_URL: ${PANEL_URL:-}
       DEFAULT_LANG: ${DEFAULT_LANG:-}
+      # Kan bare slå lisenssperren PÅ (brukes til testing); den kan ikke slå den av.
+      LICENSE_ENFORCE: ${LICENSE_ENFORCE:-}
       BIND_ADDR: ${BIND_ADDR:-127.0.0.1}
       PREVIEW_URL_TEMPLATE: ${PREVIEW_URL_TEMPLATE:-}
       REPORT_COMPANY: ${REPORT_COMPANY:-ITILITI AS}
