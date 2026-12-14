@@ -13,7 +13,8 @@
 
 services:
   db:
-    image: pgvector/pgvector:pg17
+    # Fast Debian-utgave: bytter den, endrer sorteringsreglene for tekst seg, og indeksene må bygges på nytt (se INSTALL.md).
+    image: pgvector/pgvector:pg17-trixie
     restart: unless-stopped
     environment:
       POSTGRES_USER: odoo
