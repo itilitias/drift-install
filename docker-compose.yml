@@ -5,7 +5,7 @@
 #   PANEL_PASSWORD   (valgfritt, eldre oppsett) delt passord. Uten verken SETUP_CODE eller PANEL_PASSWORD kommer ingen inn.
 #   SERVICE_PASSWORD_POSTGRES og SERVICE_PASSWORD_64_SECRET lages automatisk av Coolify
 #   Valgfrie: PANEL_URL, PREVIEW_URL_TEMPLATE, EGRESS_MODE (enforce|warn|off), REPORT_COMPANY, GITHUB_TOKEN,
-#             MS_CLIENT_ID (program-ID for «Koble til Microsoft 365», bare for test), SMTP_HOST, SMTP_PORT, SMTP_SECURITY, SMTP_USER, SMTP_PASSWORD, NOTIFY_EMAIL_FROM, NOTIFY_EMAIL_TO
+#             SMTP_HOST, SMTP_PORT, SMTP_SECURITY, SMTP_USER, SMTP_PASSWORD, NOTIFY_EMAIL_FROM, NOTIFY_EMAIL_TO
 #
 # Data på VM-en: /data/odoo-upgrade
 #   inbox/      legg store backuper her (scp), de dukker opp i panelet
@@ -100,7 +100,6 @@ services:
       SMTP_SECURITY: ${SMTP_SECURITY:-}
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
-      MS_CLIENT_ID: ${MS_CLIENT_ID:-}
       NOTIFY_EMAIL_FROM: ${NOTIFY_EMAIL_FROM:-}
       NOTIFY_EMAIL_TO: ${NOTIFY_EMAIL_TO:-}
       GIT_SSH_PORT: ${GIT_SSH_PORT:-2222}   # portnummeret panelet viser i git-adressene (se gitssh under)
