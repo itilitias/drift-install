@@ -15,7 +15,7 @@ set -eu
 
 BASE="${DRIFT_BASE_URL:-https://raw.githubusercontent.com/itilitias/drift-install/main}"
 DIR="${DRIFT_DIR:-/opt/drift}"
-FILES="install.sh docker-compose.yml docker-compose.hardened.yml docker-compose.caddy.yml docker-compose.release.yml docker-compose.release-proxy.yml drift-update.sh VERSION"
+FILES="install.sh uninstall.sh docker-compose.yml docker-compose.hardened.yml docker-compose.caddy.yml docker-compose.release.yml docker-compose.release-proxy.yml drift-update.sh VERSION"
 
 # Språk: --lang nb|en, ellers DRIFT_LANG, ellers DEFAULT_LANG i en .env fra før, ellers engelsk.
 L="" prev="" GIVEN=0
@@ -51,7 +51,7 @@ mkdir -p "$DIR"
 for f in $FILES; do
   cp "$TMP/$f" "$DIR/$f.new" && mv "$DIR/$f.new" "$DIR/$f"
 done
-chmod 755 "$DIR/install.sh" "$DIR/drift-update.sh"
+chmod 755 "$DIR/install.sh" "$DIR/uninstall.sh" "$DIR/drift-update.sh"
 cd "$DIR"
 if [ -n "$LANG_EXPLICIT" ]; then exec sh ./install.sh --lang "$LANG_EXPLICIT" "$@"; fi
 exec sh ./install.sh "$@"
