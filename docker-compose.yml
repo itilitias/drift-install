@@ -68,7 +68,7 @@ services:
       # Instanser (egne Odoo-containere som panelet starter selv)
       INSTANCE_URL_TEMPLATE: ${INSTANCE_URL_TEMPLATE:-}   # tom = http://192.168.1.10:{port}
       INSTANCE_PORTS: ${INSTANCE_PORTS:-8200-8299}
-      EGRESS_MODE: ${EGRESS_MODE:-enforce}   # utgående nett for kundens moduler i instansene: enforce | warn | off
+      EGRESS_MODE: ${EGRESS_MODE:-enforce}   # utgående nett for modulene dine i instansene: enforce | warn | off
       INSTANCE_PIDS_LIMIT: ${INSTANCE_PIDS_LIMIT:-2048}   # maks prosesser/tråder per instans (0 = ingen grense)
       INSTANCE_CPUS: ${INSTANCE_CPUS:-}                   # valgfri CPU-grense per instans, f.eks. 2
       INSTANCE_MEMORY: ${INSTANCE_MEMORY:-2g}

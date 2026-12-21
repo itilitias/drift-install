@@ -82,7 +82,7 @@ say ""
 say "$(T "Steg 2 av 3: Bekrefte hva som fjernes" "Step 2 of 3: Confirm what will be removed")"
 say "$(T "Dette fjernes:" "This will be removed:")"
 say "  - $(T "$N_PC containere fra panelpakken (panel, database, Caddy, proxy, tunnel)" "$N_PC containers from the panel package (panel, database, Caddy, proxy, tunnel)")"
-say "  - $(T "$N_IC instans-containere som panelet har laget (kundenes Odoo)" "$N_IC instance containers created by the panel (your customers' Odoo)")"
+say "  - $(T "$N_IC instans-containere som panelet har laget (Odoo-instansene dine)" "$N_IC instance containers created by the panel (your Odoo instances)")"
 say "  - $(T "$N_IM Odoo-bilder som panelet har bygget, og bildene til panelpakken" "$N_IM Odoo images built by the panel, and the panel package images")"
 [ "$HAVE_UNIT" = 0 ] || say "  - $(T "Oppdateringstjenesten drift-update (systemd)" "The drift-update service (systemd)")"
 if [ "$PURGE" = 1 ]; then
