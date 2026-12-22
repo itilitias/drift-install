@@ -34,10 +34,19 @@ t() { if [ "$L" = nb ]; then printf '%s' "$1"; else printf '%s' "$2"; fi; }   # 
 log() { printf '[%s] %s\n' "$(date +%H:%M:%S)" "$*"; }
 have() { command -v "$1" >/dev/null 2>&1; }
 
+# Oppdateringsmappen ligger under /data, der panelet kan skrive. Skriptet kjører som root og må derfor aldri følge en
+# lenke derfra: da kunne et overtatt panel få root til å skrive over hvilken som helst fil på serveren.
+enter_upd() { # gå inn i mappen; kalles i et underskall eller der arbeidsmappen ikke betyr noe
+  [ ! -L "$UPD" ] && cd "$UPD" 2>/dev/null && [ "$(pwd -P)" = "$(cd "$DATA" && pwd -P)/.update" ]
+}
+put_upd() { # put_upd NAVN VERDI: skriver til en ny fil og bytter den inn, så en lenke erstattes i stedet for å følges
+  ( enter_upd && tmp="$(mktemp ./.tmp.XXXXXX)" && printf '%s\n' "$2" > "$tmp" && chmod 644 "$tmp" && mv -fT "$tmp" "$1" )
+}
+
 install_units() {
   [ "$(id -u)" -eq 0 ] || { echo "$(t "Kjør som administrator: sudo sh $0 --install" "Run as administrator: sudo sh $0 --install")" >&2; exit 1; }
   have systemctl || { t 'systemd mangler: oppdatering fra panelet støttes ikke her.' 'systemd is missing: updating from the panel is not supported here.' >&2; echo >&2; exit 1; }
-  mkdir -p "$UPD" && chmod 700 "$UPD"
+  mkdir -p "$UPD" && ( enter_upd && chmod 700 . ) || { echo "$(t "$UPD er ikke en vanlig mappe." "$UPD is not a normal folder.")" >&2; exit 1; }
   cat > "$UNIT_DIR/drift-update.service" <<UNIT
 [Unit]
 Description=Drift: oppdatering bestilt fra panelet
@@ -60,7 +69,7 @@ WantedBy=multi-user.target
 UNIT
   systemctl daemon-reload
   systemctl enable --now drift-update.path >/dev/null 2>&1 || { echo "$(t 'Kunne ikke slå på drift-update.path' 'Could not turn on drift-update.path')" >&2; exit 1; }
-  printf '1\n' > "$UPD/installed"
+  put_upd installed 1
   echo "$(t 'Ferdig. Du kan nå oppdatere fra panelet (System → Oppdatering).' 'Done. You can now update from the panel (System → Update).')"
 }
 
@@ -121,17 +130,27 @@ fail() {
       log "$(t "Tilbakerullingen ble ikke bekreftet. Se: cd $DIR && docker compose logs panel" "The rollback was not confirmed. See: cd $DIR && docker compose logs panel")"
     fi
   fi
-  echo failed > "$UPD/state"
+  put_upd state failed
   exit 1
 }
 
 run() {
-  [ -f "$UPD/request" ] || exit 0
-  VER="$(head -c 64 "$UPD/request" | tr -d ' \r\n')"
-  KEY=""; [ -f "$UPD/key" ] && KEY="$(head -c 512 "$UPD/key" | tr -d '\r\n')"
-  rm -f "$UPD/request" "$UPD/key"
-  : > "$UPD/log"; chmod 600 "$UPD/log"; echo running > "$UPD/state"
-  exec >> "$UPD/log" 2>&1
+  # Alt i mappen leses og lages med korte navn etter at vi står i den: da hjelper det ikke å bytte ut mappen underveis.
+  OLDPWD_RUN="$(pwd)"
+  if ! enter_upd; then
+    [ ! -L "$UPD" ] || rm -f "$UPD"   # bare selve lenken, så tjenesten ikke startes om og om igjen
+    echo "$(t "$UPD er ikke en vanlig mappe. Ingenting er gjort." "$UPD is not a normal folder. Nothing has been done.")" >&2; exit 1
+  fi
+  [ -f request ] || exit 0
+  VER=""; [ -L request ] || VER="$(head -c 64 request | tr -d ' \r\n')"
+  KEY=""; [ -f key ] && [ ! -L key ] && KEY="$(head -c 512 key | tr -d '\r\n')"
+  rm -f request key log
+  # set -C gjør at loggen må lages ny (en lenke som dukker opp blir ikke fulgt), og den åpnes bare denne ene gangen.
+  OLDMASK="$(umask)"; umask 077; set -C
+  exec > log 2>&1
+  set +C; umask "$OLDMASK"
+  cd "$OLDPWD_RUN" || exit 1
+  put_upd state running
   OLDV=""; BK=""
   case "$VER" in
     [0-9]*.[0-9]*.[0-9]*) case "$VER" in *[!0-9.]*|*..*|.*|*.) fail "$(t 'Ugyldig versjon.' 'Invalid version.')" ;; esac ;;
@@ -174,7 +193,7 @@ run() {
   healthy || fail "$(t "Panelet ble ikke friskt innen $((WAIT / 60)) minutter." "The panel did not become healthy within $((WAIT / 60)) minutes.")"
   cleanup_images "$VER"
   log "$(t "FERDIG: panelet kjører nå $VER" "DONE: the panel is now running $VER")"
-  echo ok > "$UPD/state"
+  put_upd state ok
 }
 
 case "${1:-}" in
