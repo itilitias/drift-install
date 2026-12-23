@@ -144,7 +144,12 @@ if [ "$RELEASE" = 1 ]; then
   case "$VER" in ""|*[!a-zA-Z0-9._-]*) die "$(t "VERSION ser ikke riktig ut: «$VER»." "VERSION does not look right: “$VER”.")" ;; esac
   FILES="$FILES:docker-compose.release.yml"
   [ "$DIRECT" = 1 ] || FILES="$FILES:docker-compose.release-proxy.yml"
+  # Alltid sammen med versjonen: en gammel sjekksum ville ellers vinne over den nye taggen
+  [ -f IMAGE_DIGEST ] || die "$(t 'IMAGE_DIGEST mangler. Hent installasjonen på nytt med get.sh.' 'IMAGE_DIGEST is missing. Fetch the installation again with get.sh.')"
+  DIG="$(tr -d ' \r\n' < IMAGE_DIGEST)"
+  printf '%s\n' "$DIG" | grep -qE '^sha256:[0-9a-f]{64}$' || die "$(t 'IMAGE_DIGEST ser ikke riktig ut.' 'IMAGE_DIGEST does not look right.')"
   setenvv DRIFT_VERSION "$VER"
+  setenvv DRIFT_IMAGE_DIGEST "@$DIG"
 fi
 setenvv COMPOSE_FILE "$FILES"
 if [ -n "$DOMAIN" ]; then

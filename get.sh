@@ -15,7 +15,9 @@ set -eu
 
 BASE="${DRIFT_BASE_URL:-https://raw.githubusercontent.com/itilitias/drift-install/main}"
 DIR="${DRIFT_DIR:-/opt/drift}"
-FILES="install.sh uninstall.sh docker-compose.yml docker-compose.hardened.yml docker-compose.caddy.yml docker-compose.release.yml docker-compose.release-proxy.yml drift-update.sh VERSION"
+FILES="install.sh uninstall.sh docker-compose.yml docker-compose.hardened.yml docker-compose.caddy.yml docker-compose.release.yml docker-compose.release-proxy.yml drift-update.sh VERSION IMAGE_DIGEST"
+# Offentlig nøkkel utgivelser er signert med.
+SIGN_KEY="ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPMwm9UdOceINoSLpU27DZ+O/0mxLCQz5+oyJijDvVXj"
 
 # Språk: --lang nb|en, ellers DRIFT_LANG, ellers DEFAULT_LANG i en .env fra før, ellers engelsk.
 L="" prev="" GIVEN=0
@@ -44,6 +46,18 @@ trap 'rm -rf "$TMP"' EXIT INT TERM
 printf '%s %s ...\n' "$(t 'Laster ned installasjonsfilene fra' 'Downloading the installation files from')" "$BASE"
 for f in $FILES SHA256SUMS; do
   curl -fsSL --proto '=https' --tlsv1.2 --retry 3 -o "$TMP/$f" "$BASE/$f" || die "$(t "Kunne ikke hente $f fra $BASE." "Could not fetch $f from $BASE.")"
+done
+if [ -n "$SIGN_KEY" ]; then
+  if ! have ssh-keygen; then
+    have apt-get && apt-get update -qq && apt-get install -y -qq openssh-client || die "$(t 'ssh-keygen mangler (pakken openssh-client).' 'ssh-keygen is missing (the openssh-client package).')"
+  fi
+  curl -fsSL --proto '=https' --tlsv1.2 --retry 3 -o "$TMP/SHA256SUMS.sig" "$BASE/SHA256SUMS.sig" || die "$(t 'Denne versjonen er ikke signert ennå. Prøv igjen senere.' 'This version is not signed yet. Try again later.')"
+  printf 'drift-release %s\n' "$SIGN_KEY" > "$TMP/signers"
+  ssh-keygen -Y verify -f "$TMP/signers" -I drift-release -n drift-release -s "$TMP/SHA256SUMS.sig" < "$TMP/SHA256SUMS" >/dev/null 2>&1 \
+    || die "$(t 'Signaturen stemmer ikke. Ingenting er installert. Prøv igjen om litt.' 'The signature does not match. Nothing has been installed. Try again in a little while.')"
+fi
+for f in $FILES; do
+  grep -qE "^[0-9a-f]{64}  $f\$" "$TMP/SHA256SUMS" || die "$(t "Sjekksummen for $f mangler." "The checksum for $f is missing.")"
 done
 ( cd "$TMP" && sha256sum -c SHA256SUMS >/dev/null 2>&1 ) || die "$(t 'Sjekksummene stemmer ikke. Filene er ikke endret, men noe er galt med nedlastingen: prøv igjen.' 'The checksums do not match. The files have not been changed, but something is wrong with the download: try again.')"
 

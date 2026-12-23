@@ -19,9 +19,11 @@ DIR="$(cd "$(dirname "$0")" && pwd)"
 DATA="${DRIFT_DATA:-/data/odoo-upgrade}"
 UPD="$DATA/.update"
 BASE="${DRIFT_BASE_URL:-https://raw.githubusercontent.com/itilitias/drift-install/main}"
+# Offentlig nøkkel utgivelser er signert med (den private ligger hos utgiveren, ikke på GitHub).
+SIGN_KEY="ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPMwm9UdOceINoSLpU27DZ+O/0mxLCQz5+oyJijDvVXj"
 HEALTH="${DRIFT_HEALTH_URL:-http://127.0.0.1:8090/healthz}"
 WAIT="${DRIFT_HEALTH_WAIT:-300}"
-FILES="docker-compose.yml docker-compose.hardened.yml docker-compose.caddy.yml docker-compose.release.yml docker-compose.release-proxy.yml drift-update.sh VERSION"
+FILES="docker-compose.yml docker-compose.hardened.yml docker-compose.caddy.yml docker-compose.release.yml docker-compose.release-proxy.yml drift-update.sh VERSION IMAGE_DIGEST"
 UNIT_DIR="${DRIFT_UNIT_DIR:-/etc/systemd/system}"
 
 # Språk (bare «nb» eller «en» godtas)
@@ -168,6 +170,14 @@ run() {
     # shellcheck disable=SC2086
     curl -fsSL $PROTO --retry 3 -o "$T/$f" "$BASE/$f" || fail "$(t "Kunne ikke hente $f." "Could not fetch $f.")"
   done
+  if [ -n "$SIGN_KEY" ]; then
+    have ssh-keygen || fail "$(t 'ssh-keygen mangler (pakken openssh-client). Ingenting er endret.' 'ssh-keygen is missing (the openssh-client package). Nothing has been changed.')"
+    curl -fsSL $PROTO --retry 3 -o "$T/SHA256SUMS.sig" "$BASE/SHA256SUMS.sig" || fail "$(t 'Denne versjonen er ikke signert ennå. Prøv igjen senere. Ingenting er endret.' 'This version is not signed yet. Try again later. Nothing has been changed.')"
+    printf 'drift-release %s\n' "$SIGN_KEY" > "$T/signers"
+    ssh-keygen -Y verify -f "$T/signers" -I drift-release -n drift-release -s "$T/SHA256SUMS.sig" < "$T/SHA256SUMS" >/dev/null 2>&1 \
+      || fail "$(t 'Signaturen stemmer ikke. Prøv igjen om litt. Fortsetter feilen, ikke oppdater. Ingenting er endret.' 'The signature does not match. Try again in a little while. If it keeps failing, do not update. Nothing has been changed.')"
+    log "$(t 'Signaturen er i orden' 'The signature is valid')"
+  fi
   # SHA256SUMS i bundlen dekker også filer vi ikke henter her (install.sh). Vi krever en linje for hver fil
   # vi bruker, og sjekker akkurat dem. Mangler en linje, avbrytes det.
   : > "$T/SUMS.use"
@@ -177,6 +187,12 @@ run() {
   ( cd "$T" && sha256sum -c SUMS.use >/dev/null 2>&1 ) || fail "$(t 'Sjekksummene stemmer ikke. Ingenting er endret.' 'The checksums do not match. Nothing has been changed.')"
   NEW="$(tr -d ' \r\n' < "$T/VERSION")"
   [ "$NEW" = "$VER" ] || fail "$(t "Den publiserte versjonen er $NEW, ikke $VER. Prøv igjen om litt." "The published version is $NEW, not $VER. Try again in a little while.")"
+  # En gammel (ekte signert) utgave skal ikke kunne legges ut igjen for å få tilbake kjente hull
+  case "$OLDV" in
+    [0-9]*.[0-9]*.[0-9]*) [ "$(printf '%s\n%s\n' "$OLDV" "$VER" | sort -V | tail -1)" = "$VER" ] || fail "$(t "Versjon $VER er eldre enn $OLDV. Ingenting er endret." "Version $VER is older than $OLDV. Nothing has been changed.")" ;;
+  esac
+  DIG="$(tr -d ' \r\n' < "$T/IMAGE_DIGEST")"
+  printf '%s\n' "$DIG" | grep -qE '^sha256:[0-9a-f]{64}$' || fail "$(t 'Ugyldig bildesjekksum. Ingenting er endret.' 'Invalid image digest. Nothing has been changed.')"
   BK="$DIR/.backup/$(date +%Y%m%d-%H%M%S)"
   mkdir -p "$BK" && for f in $FILES .env; do [ -f "$DIR/$f" ] && cp "$DIR/$f" "$BK/$f"; done
   log "$(t "Gamle filer er lagret i $BK" "The old files are saved in $BK")"
@@ -185,8 +201,11 @@ run() {
   fi
   for f in $FILES; do cp "$T/$f" "$DIR/$f.new" && mv "$DIR/$f.new" "$DIR/$f"; done
   setenvv DRIFT_VERSION "$VER"
+  setenvv DRIFT_IMAGE_DIGEST "@$DIG"   # nøyaktig dette bildet, også om noen flytter taggen i registeret
   log "$(t 'Laster ned bildene (kan ta noen minutter)' 'Downloading the images (may take a few minutes)')"
   docker compose pull >/dev/null || fail "$(t 'Nedlastingen feilet. Ingenting er endret på det som kjører.' 'The download failed. Nothing has changed in what is running.')"
+  # Hentet med sjekksum får bildet ingen tagg lokalt; oppryddingen av gamle bilder går etter taggene
+  docker tag "${DRIFT_IMAGE:-ghcr.io/itilitias/drift-panel}@$DIG" "${DRIFT_IMAGE:-ghcr.io/itilitias/drift-panel}:$VER" >/dev/null 2>&1 || true
   log "$(t 'Starter på nytt' 'Restarting')"
   docker compose up -d >/dev/null || fail "$(t 'Kunne ikke starte tjenestene.' 'Could not start the services.')"
   log "$(t 'Venter på at panelet blir friskt' 'Waiting for the panel to become healthy')"

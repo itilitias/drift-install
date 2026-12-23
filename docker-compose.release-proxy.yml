@@ -2,5 +2,5 @@
 # Brukes bare sammen med docker-compose.hardened.yml.
 services:
   dockerproxy:
-    image: ghcr.io/itilitias/drift-panel:${DRIFT_VERSION:?DRIFT_VERSION mangler i .env}
+    image: ghcr.io/itilitias/drift-panel:${DRIFT_VERSION:?DRIFT_VERSION mangler i .env}${DRIFT_IMAGE_DIGEST:-}
     build: !reset null
